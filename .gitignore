@@ -1,0 +1,5 @@
+build/
+build-*/
+*.geode
+.cache/
+.DS_Store
