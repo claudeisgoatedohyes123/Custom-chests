@@ -142,7 +142,7 @@ void ChestListPopup::build() {
         this->label(chests[i].name, 135.f, y, .5f, 130.f);
 
         this->textButton("Open", 240.f, y, .6f, [chest = chests[i]] {
-            ChestOpenPopup::create(chest)->show();
+            openChest(chest);
         });
         this->textButton("Edit", 295.f, y, .6f, [this, i] {
             ChestEditPopup::create(this, i)->show();
@@ -311,82 +311,3 @@ void ChestEditPopup::save() {
     this->onClose(nullptr);
 }
 
-// ---------------------------------------------------------------- opening
-
-ChestOpenPopup* ChestOpenPopup::create(Chest const& chest) {
-    auto ret = new ChestOpenPopup();
-    if (ret->initOpener(chest)) {
-        ret->autorelease();
-        return ret;
-    }
-    delete ret;
-    return nullptr;
-}
-
-bool ChestOpenPopup::initOpener(Chest const& chest) {
-    m_chest = chest;
-    if (!this->setup(380.f, 260.f, m_chest.name.c_str())) return false;
-    this->build();
-    return true;
-}
-
-void ChestOpenPopup::build() {
-    m_sprite = nullptr;
-
-    if (!m_opened) {
-        m_sprite = GJChestSprite::create(styleChestType(m_chest.style));
-        m_sprite->switchToState(ChestSpriteState::Closed, false);
-        fit(m_sprite, 110.f);
-        m_sprite->setPosition({190.f, 140.f});
-        m_ui->addChild(m_sprite);
-        this->textButton("Open (Free)", 190.f, 40.f, .8f, [this] { this->open(); });
-        return;
-    }
-
-    int count = static_cast<int>(m_chest.rewards.size());
-    if (count == 0) this->label("The chest was empty!", 190.f, 140.f, .55f);
-
-    for (int i = 0; i < count; i++) {
-        float x = 70.f + (i % 4) * 80.f;
-        float y = 195.f - (i / 4) * 55.f;
-        auto icon = rewardIcon(m_chest.rewards[i], 32.f);
-        float target = icon->getScale();
-        icon->setPosition({x, y});
-        icon->setScale(0.f);
-        icon->runAction(CCSequence::create(
-            CCDelayTime::create(i * .08f),
-            CCEaseBackOut::create(CCScaleTo::create(.3f, target)),
-            nullptr
-        ));
-        m_ui->addChild(icon);
-        this->label(rewardText(m_chest.rewards[i]), x, y - 25.f, .3f, 74.f);
-    }
-
-    this->label("Just for show - nothing is added to your save", 190.f, 48.f, .3f);
-    this->textButton("Again", 190.f, 22.f, .6f, [this] {
-        m_opened = false;
-        m_opening = false;
-        this->refresh();
-    });
-}
-
-void ChestOpenPopup::open() {
-    if (m_opening || !m_sprite) return;
-    m_opening = true;
-
-    m_sprite->switchToState(ChestSpriteState::Opening, false);
-    auto shake = CCSequence::create(
-        CCRotateTo::create(.05f, -8.f),
-        CCRotateTo::create(.1f, 8.f),
-        CCRotateTo::create(.05f, 0.f),
-        nullptr
-    );
-    m_sprite->runAction(CCRepeat::create(shake, 4));
-    FMODAudioEngine::sharedEngine()->playEffect("chestOpen01.ogg");
-    this->scheduleOnce(schedule_selector(ChestOpenPopup::finishOpening), .85f);
-}
-
-void ChestOpenPopup::finishOpening(float) {
-    m_opened = true;
-    this->rebuild();
-}

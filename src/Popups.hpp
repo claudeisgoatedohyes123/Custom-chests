@@ -48,20 +48,8 @@ public:
     static ChestEditPopup* create(ChestListPopup* list, int index);
 };
 
-class ChestOpenPopup : public ChestPopup {
-    Chest m_chest;
-    int m_page = 0;
-    bool m_opening = false;
-    bool m_opened = false;
-    GJChestSprite* m_sprite = nullptr;
-
-    bool initOpener(Chest const& chest);
-    void build() override;
-    void open();
-    void finishOpening(float);
-public:
-    static ChestOpenPopup* create(Chest const& chest);
-};
+// Opens a chest with the game's real chest animation.
+void openChest(Chest const& chest);
 
 // Picture of a reward, scaled to fit a square of the given size.
 cocos2d::CCNode* rewardIcon(Reward const& r, float size);
